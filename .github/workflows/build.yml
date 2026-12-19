@@ -1,0 +1,89 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Generate icon
+        run: python tools/make_icon.py
+
+      - name: Smoke test (offscreen)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python tools/smoke_test.py docs/smoke.png
+
+      - name: Refresh preview images
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python tools/make_docs.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/preview.png docs/handover.png
+          if git diff --cached --quiet; then
+            echo "preview images up to date"
+          else
+            git commit -m "docs: refresh preview images"
+            git push
+          fi
+
+      - name: Build exe with PyInstaller
+        run: >
+          pyinstaller --noconfirm --clean --windowed --onefile
+          --name BarkBark --icon assets/icon.ico
+          --version-file packaging/version_info.txt main.py
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BarkBark-windows-x64
+          path: dist/BarkBark.exe
+
+      - name: Attach exe to GitHub Release (tag push)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/BarkBark.exe
+          generate_release_notes: true
+
+      - name: Publish v0.2.0 release from main
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.2.0
+          target_commitish: ${{ github.sha }}
+          name: Bark Bark v0.2.0
+          body: |
+            Bark-Bark v0.2.0 — 十一只常见狗狗的键鼠同步桌面宠物。
+
+            - 11 个品种（含杜宾），各有独立外形、斑纹与性格
+            - 侧面四足站姿换班动画：两只狗隔着键盘面对面叫几声、转身跑开、冒烟归位
+            - 60 fps 连续包络动画：抬爪、键帽高亮、眨眼、抖耳、鼠标跟随
+            - Windows x64 单文件 `BarkBark.exe`，下载后双击即可运行
+          files: dist/BarkBark.exe
+          generate_release_notes: false
