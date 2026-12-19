@@ -98,7 +98,7 @@ tools/
   preview_sheet.py   11 只狗正面一览图
   preview_side.py    侧面站姿一览与对峙场景
   preview_switch.py  换班动画逐帧胶片
-  make_docs.py       生成 docs/preview.png 与 docs/handover.png（CI 自动刷新并提交）
+  make_docs.py       生成 docs/preview.png 与 docs/handover.png
   smoke_test.py      无界面冒烟测试（离屏渲染 + 状态断言）
   make_icon.py       生成 assets/icon.png 与 icon.ico（构建前自动运行）
 .github/workflows/build.yml  打 tag 时自动在 Windows 上打包 exe 并上传到 Release
