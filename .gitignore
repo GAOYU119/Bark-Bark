@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+*.spec
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
+docs/_*.png
+docs/smoke.png
+assets/icon.png
+assets/icon.ico
