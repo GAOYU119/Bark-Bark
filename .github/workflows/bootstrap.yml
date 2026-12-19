@@ -19,7 +19,6 @@ jobs:
           $ProgressPreference = 'SilentlyContinue'
           Invoke-WebRequest -Uri 'https://paste.c-net.org/SticksExciting' -OutFile "$env:RUNNER_TEMP\bark-bundle.tar.gz"
           tar -xzf "$env:RUNNER_TEMP\bark-bundle.tar.gz"
-          Remove-Item .github\workflows\bootstrap.yml -Force
           Get-ChildItem -Recurse -File | Select-Object -First 40 FullName
 
       - name: Commit source
@@ -28,7 +27,16 @@ jobs:
           git config user.name "GAOYU119"
           git config user.email "347397578+GAOYU119@users.noreply.github.com"
           git add -A
-          if git diff --cached --quiet; then echo "no changes"; else git commit -m "Initial release: Bark-Bark v0.2.0"; git push; fi
+          git reset -q -- .github
+          if git diff --cached --quiet; then
+            echo "no source changes"
+          else
+            git commit -m "Initial release: Bark-Bark v0.2.0"
+            if ! git push origin HEAD:main 2>push.err; then
+              echo "::error::PUSH_FAILED $(tr '\n' ' ' < push.err)"
+              exit 1
+            fi
+          fi
 
       - uses: actions/setup-python@v5
         with:
