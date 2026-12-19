@@ -35,23 +35,6 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python tools/smoke_test.py docs/smoke.png
 
-      - name: Refresh preview images
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        shell: bash
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: |
-          python tools/make_docs.py
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/preview.png docs/handover.png
-          if git diff --cached --quiet; then
-            echo "preview images up to date"
-          else
-            git commit -m "docs: refresh preview images"
-            git push
-          fi
-
       - name: Build exe with PyInstaller
         run: >
           pyinstaller --noconfirm --clean --windowed --onefile
